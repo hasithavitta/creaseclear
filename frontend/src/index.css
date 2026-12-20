@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Poppins", "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 
   /* Deep navy scale */
   --color-navy-950: #0b0f1a;
@@ -22,13 +23,17 @@
   --color-side-700: #1e2740;
   --color-side-line: #232c47;
 
-  /* Canvas & accents */
-  --color-canvas: #f4f5f2;
+  /* Warm canvas & coral/pink accents */
+  --color-canvas: #f6f4ef;
+  --color-card: #fffdf9;
   --color-accent: #18b89a;
   --color-accent-dark: #0d9c83;
   --color-accent-soft: #e3f7f2;
   --color-coral: #f07878;
-  --color-coral-soft: #fdeaea;
+  --color-coral-deep: #e85d75;
+  --color-peach: #f4a988;
+  --color-blush: #f9d5d5;
+  --color-rose-soft: #fdeef0;
   --color-grape: #a78bfa;
   --color-grape-soft: #f0ebfe;
   --color-ink: #172033;
@@ -49,5 +54,5 @@ body {
 }
 
 ::selection {
-  background: rgb(24 184 154 / 0.25);
+  background: rgb(240 120 120 / 0.25);
 }

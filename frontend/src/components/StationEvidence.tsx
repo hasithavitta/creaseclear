@@ -17,8 +17,11 @@ function reliabilityNote(ageHours: number, distanceKm: number): string {
 
 export default function StationEvidence({
   recommendations,
+  bare = false,
 }: {
   recommendations: Recommendation[];
+  /** When true, render content only (for use inside tabs). */
+  bare?: boolean;
 }) {
   // Use the top-ranked records that actually have station evidence.
   const withStations = recommendations
@@ -26,38 +29,42 @@ export default function StationEvidence({
     .slice(0, MAX_RECS);
 
   if (withStations.length === 0) {
+    const empty = (
+      <EmptyState
+        title="No station evidence for this selection"
+        body="None of the returned recommendations have contributing station records. This happens for UNVERIFIED results or when the backend has no station snapshots for the selected session/date."
+      />
+    );
+    if (bare) return empty;
     return (
       <SectionCard
         id="stations"
         title="Station Evidence"
         subtitle="The monitoring stations behind each estimate — distance, freshness and contribution weight."
       >
-        <EmptyState
-          title="No station evidence for this selection"
-          body="None of the returned recommendations have contributing station records. This happens for UNVERIFIED results or when the backend has no station snapshots for the selected session/date."
-        />
+        {empty}
       </SectionCard>
     );
   }
 
-  return (
-    <SectionCard
-      id="stations"
-      title="Station Evidence"
-      subtitle="Why one ground's estimate is more trustworthy than another's: nearby, fresh stations carry more weight."
-    >
-      <div className="grid gap-5 lg:grid-cols-3">
+  const inner = (
+      <>
+        <p className="mb-4 text-[13px] leading-relaxed text-ink-muted">
+          Why one ground's estimate is more trustworthy than another's: nearby,
+          fresh stations carry more weight.
+        </p>
+        <div className="grid gap-5 lg:grid-cols-3">
         {withStations.map((rec) => (
           <div
             key={rec.recommendation_id ?? `${rec.ground_id}-${rec.rank}`}
-            className="rounded-xl border border-navy-100 bg-navy-50/40 p-4"
+            className="rounded-xl border border-navy-100 bg-navy-50/40 p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-navy-900">
+                <div className="truncate text-[15px] font-bold text-navy-900">
                   {getGroundDisplayName(rec.ground_id)}
                 </div>
-                <div className="text-[11px] text-ink-muted">
+                <div className="text-[13px] text-ink-muted">
                   #{rec.rank} · {rec.window_id?.replace(/_/g, " ") ?? "current"}
                 </div>
               </div>
@@ -70,18 +77,18 @@ export default function StationEvidence({
               {rec.contributing_stations.map((s) => (
                 <li key={s.station_id} className="rounded-lg bg-white p-3 ring-1 ring-navy-100">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-xs font-semibold text-navy-800">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[13px] font-semibold text-navy-800">
                       <RadioTower className="h-3.5 w-3.5 shrink-0 text-navy-400" />
                       <span className="truncate">{s.station_id}</span>
                     </span>
-                    <span className="shrink-0 text-xs font-bold tabular-nums text-navy-900">
+                    <span className="shrink-0 text-[13px] font-bold tabular-nums text-navy-900">
                       AQI {formatAqi(s.aqi)}
                     </span>
                   </div>
 
                   {/* Contribution weight bar */}
                   <div className="mt-2">
-                    <div className="flex items-center justify-between text-[10px] text-ink-muted">
+                    <div className="flex items-center justify-between text-[11px] text-ink-muted">
                       <span className="inline-flex items-center gap-1">
                         <MoveRight className="h-3 w-3" /> weight
                       </span>
@@ -97,7 +104,7 @@ export default function StationEvidence({
                     </div>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-muted">
                     <span className="inline-flex items-center gap-1">
                       <Scale className="h-3 w-3" />
                       {s.distance_km.toFixed(2)} km
@@ -109,7 +116,7 @@ export default function StationEvidence({
                   </div>
 
                   <p
-                    className={`mt-1.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    className={`mt-1.5 text-[11px] font-semibold uppercase tracking-wide ${
                       s.age_hours <= 1 && s.distance_km <= 1
                         ? "text-accent-dark"
                         : "text-ink-muted"
@@ -122,7 +129,18 @@ export default function StationEvidence({
             </ul>
           </div>
         ))}
-      </div>
+        </div>
+      </>
+  );
+
+  if (bare) return inner;
+  return (
+    <SectionCard
+      id="stations"
+      title="Station Evidence"
+      subtitle="Why one ground's estimate is more trustworthy than another's: nearby, fresh stations carry more weight."
+    >
+      {inner}
     </SectionCard>
   );
 }

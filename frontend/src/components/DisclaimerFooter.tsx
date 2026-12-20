@@ -3,14 +3,14 @@ import { ShieldAlert } from "lucide-react";
 export default function DisclaimerFooter() {
   return (
     <footer className="border-t border-navy-100 bg-white">
-      <div className="mx-auto max-w-6xl px-6 py-6">
+      <div className="mx-auto max-w-6xl px-6 py-8">
         <div className="mb-3 flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-ink-muted" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <h3 className="text-[13px] font-bold uppercase tracking-[0.14em] text-ink-muted">
             Important disclaimers
           </h3>
         </div>
-        <ul className="grid gap-2 text-[11px] leading-relaxed text-ink-muted sm:grid-cols-2">
+        <ul className="grid gap-2.5 text-[13px] leading-relaxed text-ink-muted sm:grid-cols-2">
           <li>
             <span className="font-bold text-navy-700">Not an official AQI: </span>
             Effective AQI is an internal decision-support ranking score, not a

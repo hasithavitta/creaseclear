@@ -23,7 +23,7 @@ interface Props {
 }
 
 const selectClass =
-  "rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-medium text-navy-900 shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
+  "rounded-lg border border-navy-200 bg-white px-3 py-2 text-[15px] font-medium text-navy-900 shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
 
 export default function Controls({
   session,
@@ -34,9 +34,9 @@ export default function Controls({
   onWindowChange,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-3 rounded-2xl border border-navy-100 bg-white px-5 py-4 shadow-[0_1px_3px_rgb(23_32_51/0.05)]">
-      <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-        Session intensity
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-navy-100 bg-white px-5 py-3 shadow-[0_1px_3px_rgb(23_32_51/0.05)]">
+      <label className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
+        Session
         <select
           className={selectClass}
           value={session}
@@ -50,8 +50,8 @@ export default function Controls({
         </select>
       </label>
 
-      <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-        Practice date
+      <label className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
+        Date
         <input
           type="date"
           className={selectClass}
@@ -60,8 +60,8 @@ export default function Controls({
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-        Practice window
+      <label className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
+        Window
         <select
           className={selectClass}
           value={windowId}
@@ -75,7 +75,7 @@ export default function Controls({
         </select>
       </label>
 
-      <p className="ml-auto hidden text-[11px] text-ink-muted lg:block">
+      <p className="ml-auto hidden text-[13px] text-ink-muted lg:block">
         Filters apply to the ground comparison; window cards always show all windows.
       </p>
     </div>

@@ -28,24 +28,24 @@ const ROW_ACCENT: Record<Recommendation["verdict"], string> = {
 function AqiCell({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="text-center">
-      <div className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+      <div className="text-[11px] font-bold uppercase tracking-wide text-ink-muted">
         {label}
       </div>
-      <div className="text-sm font-extrabold tabular-nums text-navy-900">
+      <div className="text-[15px] font-extrabold tabular-nums text-navy-900">
         {formatAqi(value)}
       </div>
     </div>
   );
 }
 
-function DetailPanel({ rec }: { rec: Recommendation }) {
+export function DetailPanel({ rec }: { rec: Recommendation }) {
   const freshest = rec.contributing_stations.length
     ? Math.min(...rec.contributing_stations.map((s) => s.age_hours))
     : null;
   return (
-    <div className="grid gap-5 bg-navy-50/50 px-6 py-5 text-sm md:grid-cols-2">
+    <div className="grid gap-5 bg-navy-50/50 px-6 py-5 text-[15px] md:grid-cols-2">
       <div>
-        <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+        <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
           Explanation
         </h4>
         <p className="leading-relaxed text-navy-800">
@@ -65,7 +65,7 @@ function DetailPanel({ rec }: { rec: Recommendation }) {
         )}
       </div>
       <div>
-        <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+        <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
           Contributing stations ({rec.contributing_stations.length})
         </h4>
         {rec.contributing_stations.length === 0 ? (
@@ -75,7 +75,7 @@ function DetailPanel({ rec }: { rec: Recommendation }) {
             {rec.contributing_stations.map((s) => (
               <li
                 key={s.station_id}
-                className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-navy-100"
+                className="flex items-center justify-between gap-2 rounded-lg bg-white px-3.5 py-2.5 text-[13px] ring-1 ring-navy-100"
               >
                 <span className="inline-flex min-w-0 items-center gap-1.5 font-mono font-semibold text-navy-800">
                   <RadioTower className="h-3 w-3 shrink-0 text-navy-400" />
@@ -90,7 +90,7 @@ function DetailPanel({ rec }: { rec: Recommendation }) {
             ))}
           </ul>
         )}
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-ink-muted">
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[13px] text-ink-muted">
           <div>
             <dt className="inline font-semibold text-navy-700">Data mode: </dt>
             <dd className="inline"><DataModeBadge mode={rec.data_mode} /></dd>
@@ -149,16 +149,16 @@ export default function RecommendationsTable({ recommendations }: Props) {
     <div className="overflow-x-auto -mx-6 px-6">
       <table className="w-full min-w-[900px] border-separate border-spacing-0 text-sm">
         <thead>
-          <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-            <th className="w-10 px-3 py-3">#</th>
-            <th className="px-3 py-3">Ground</th>
-            <th className="px-3 py-3">Window</th>
-            <th className="px-3 py-3">Verdict</th>
+          <tr className="text-left text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+            <th className="w-10 px-3.5 py-3.5">#</th>
+            <th className="px-3.5 py-3.5">Ground</th>
+            <th className="px-3.5 py-3.5">Window</th>
+            <th className="px-3.5 py-3.5">Verdict</th>
             <th className="px-3 py-3 text-center">Est. AQI</th>
             <th className="px-3 py-3 text-center">Eff. AQI</th>
             <th className="px-3 py-3 text-center">Confidence</th>
-            <th className="px-3 py-3">Freshness</th>
-            <th className="px-3 py-3">Flags</th>
+            <th className="px-3.5 py-3.5">Freshness</th>
+            <th className="px-3.5 py-3.5">Flags</th>
             <th className="w-10 px-2 py-3" />
           </tr>
         </thead>
@@ -176,19 +176,19 @@ export default function RecommendationsTable({ recommendations }: Props) {
                   onClick={() => toggle(key)}
                   className={`cursor-pointer border-l-4 bg-white transition hover:bg-navy-50/70 ${ROW_ACCENT[rec.verdict]}`}
                 >
-                  <td className="border-b border-navy-100/70 px-3 py-3.5 font-extrabold text-navy-300">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4 font-extrabold text-navy-300">
                     {rec.rank}
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5">
-                    <div className="font-bold text-navy-900">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4">
+                    <div className="font-bold text-[15px] text-navy-900">
                       {getGroundDisplayName(rec.ground_id)}
                     </div>
-                    <div className="text-xs text-ink-muted">
+                    <div className="text-[13px] text-ink-muted">
                       {meta.city ? `${meta.city} · ` : ""}
                       {rec.ground_id}
                     </div>
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5 text-xs text-ink-muted">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4 text-[13px] text-ink-muted">
                     {rec.window_id ? (
                       <>
                         <div className="font-semibold text-navy-800">
@@ -200,42 +200,42 @@ export default function RecommendationsTable({ recommendations }: Props) {
                       <span>Current snapshot</span>
                     )}
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <VerdictPill verdict={rec.verdict} />
                       <DataModeBadge mode={rec.data_mode} />
                     </div>
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4">
                     <AqiCell label="Est." value={rec.estimated_aqi} />
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4">
                     <AqiCell label="Eff." value={rec.effective_aqi} />
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5 text-center">
-                    <div className="text-sm font-extrabold tabular-nums text-navy-900">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4 text-center">
+                    <div className="text-[15px] font-extrabold tabular-nums text-navy-900">
                       {formatConfidencePct(rec.confidence_percentage)}
                     </div>
-                    <div className="text-[10px] font-bold uppercase text-ink-muted">
+                    <div className="text-[11px] font-bold uppercase text-ink-muted">
                       {rec.confidence}
                     </div>
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5 text-xs text-ink-muted">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4 text-[13px] text-ink-muted">
                     {formatAgeHours(freshest)}
                     <div className="text-[10px]">
                       {rec.contributing_stations.length} station
                       {rec.contributing_stations.length === 1 ? "" : "s"}
                     </div>
                   </td>
-                  <td className="border-b border-navy-100/70 px-3 py-3.5">
+                  <td className="border-b border-navy-100/70 px-3.5 py-4">
                     <div className="flex max-w-44 flex-wrap gap-1">
                       {rec.flags.length === 0 ? (
-                        <span className="text-xs text-navy-200">—</span>
+                        <span className="text-[13px] text-navy-200">—</span>
                       ) : (
                         rec.flags.map((f) => (
                           <span
                             key={f}
-                            className="rounded bg-navy-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-navy-600"
+                            className="rounded bg-navy-100 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-navy-600"
                           >
                             {FLAG_LABELS[f] ?? f}
                           </span>

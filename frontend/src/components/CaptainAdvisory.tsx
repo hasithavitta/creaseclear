@@ -25,7 +25,7 @@ export default function CaptainAdvisory({
       <SectionCard id="about" title="Captain Advisory" subtitle="Plain-language summary for team management.">
         <div className="flex items-start gap-3 rounded-2xl border border-navy-100 bg-navy-50/60 p-5">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
-          <p className="text-sm leading-relaxed text-navy-800">
+          <p className="text-[15px] leading-relaxed text-navy-800">
             <span className="font-bold">No eligible window.</span>{" "}
             {blockedReason ??
               `Every scored (ground, window) candidate for ${sessionLabel} on ${practiceDate} is HOLD or UNVERIFIED. Recommend postponing outdoor practice or switching to an indoor session until fresher data is available.`}
@@ -83,7 +83,7 @@ export default function CaptainAdvisory({
       actions={
         <button
           onClick={copy}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-navy-800"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-navy-800"
         >
           {copied ? <Check className="h-3.5 w-3.5 text-accent" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy advisory"}
@@ -91,7 +91,7 @@ export default function CaptainAdvisory({
       }
     >
       <div
-        className={`flex items-start gap-4 rounded-2xl border p-5 ${
+        className={`flex items-start gap-5 rounded-2xl border p-6 ${
           best.data_mode === "SIMULATED"
             ? "border-fuchsia-200 bg-gradient-to-br from-fuchsia-50/80 to-white"
             : "border-accent/30 bg-gradient-to-br from-accent-soft/70 to-white"
@@ -100,7 +100,7 @@ export default function CaptainAdvisory({
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-accent">
           <Sparkles className="h-5 w-5" />
         </div>
-        <div className="text-sm leading-relaxed text-navy-800">
+        <div className="text-[15px] leading-relaxed text-navy-800">
           <p>
             <span className="font-extrabold">{getGroundDisplayName(best.ground_id)}</span>
             {meta.city ? ` (${meta.city})` : ""} is the top pick for{" "}
@@ -112,17 +112,17 @@ export default function CaptainAdvisory({
             <span className="font-extrabold tabular-nums">{formatAqi(best.effective_aqi)}</span>.
           </p>
           {warnings.length > 0 && (
-            <p className="mt-2 text-xs text-amber-800">
+            <p className="mt-2 text-[13px] text-amber-800">
               <span className="font-bold">Uncertainty notes:</span>{" "}
               {warnings.join("; ")}.
             </p>
           )}
           {best.data_mode === "SIMULATED" && (
-            <p className="mt-2.5 rounded-lg bg-fuchsia-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-fuchsia-800">
+            <p className="mt-2.5 rounded-lg bg-fuchsia-100 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-fuchsia-800">
               Simulated data — synthetic scenario, not an actual environmental measurement
             </p>
           )}
-          <p className="mt-2.5 text-[11px] italic text-ink-muted">
+          <p className="mt-2.5 text-[13px] italic text-ink-muted">
             Operational indicator only — not a medical or guaranteed safety clearance.
           </p>
         </div>

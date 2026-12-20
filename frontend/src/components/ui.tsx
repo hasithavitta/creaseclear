@@ -21,7 +21,7 @@ export function VerdictPill({ verdict, large = false }: { verdict: Verdict; larg
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-bold ring-1 ring-inset ${
-        large ? "px-3.5 py-1.5 text-sm" : "px-2.5 py-0.5 text-xs"
+        large ? "px-4 py-1.5 text-sm" : "px-3 py-1 text-[13px]"
       } ${VERDICT_STYLES[verdict]}`}
     >
       <span className={`rounded-full ${large ? "h-2 w-2" : "h-1.5 w-1.5"} ${VERDICT_DOT[verdict]}`} />
@@ -40,7 +40,7 @@ export function DataModeBadge({ mode }: { mode: DataMode | null }) {
   if (!mode) return null;
   return (
     <span
-      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${DATA_MODE_STYLES[mode]}`}
+      className={`inline-flex items-center rounded-lg px-2 py-1 text-xs font-bold uppercase tracking-wide ${DATA_MODE_STYLES[mode]}`}
     >
       {mode === "SIMULATED" ? "Simulated" : mode}
     </span>
@@ -94,14 +94,14 @@ export function SectionCard({
   return (
     <section id={id} className={`scroll-mt-24 ${className}`}>
       <Card>
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100/80 px-6 py-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100/80 px-7 py-6">
           <div>
-            <h2 className="text-base font-bold text-navy-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-navy-900">{title}</h2>
+            {subtitle && <p className="mt-1 text-sm leading-snug text-ink-muted">{subtitle}</p>}
           </div>
           {actions}
         </header>
-        <div className="p-6">{children}</div>
+        <div className="px-7 pb-6 pt-2">{children}</div>
       </Card>
     </section>
   );
@@ -110,8 +110,8 @@ export function SectionCard({
 export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div className="rounded-xl border border-dashed border-navy-200 bg-navy-50/50 px-6 py-10 text-center">
-      <p className="text-sm font-semibold text-navy-800">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-ink-muted">{body}</p>
+      <p className="text-[15px] font-semibold text-navy-800">{title}</p>
+      <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-ink-muted">{body}</p>
     </div>
   );
 }

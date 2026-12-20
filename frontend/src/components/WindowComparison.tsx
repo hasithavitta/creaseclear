@@ -63,7 +63,7 @@ export default function WindowComparison({ recommendations, practiceDate }: Prop
   return (
     <div>
       {allElapsed && (
-        <p className="mb-4 rounded-xl bg-navy-100 px-4 py-2.5 text-xs font-medium text-navy-700 ring-1 ring-navy-200">
+        <p className="mb-4 rounded-xl bg-navy-100 px-5 py-3 text-[13px] font-medium text-navy-700 ring-1 ring-navy-200">
           Historical view — every window below has already elapsed for{" "}
           {practiceDate}. Shown for comparison only; none are upcoming
           recommendations.
@@ -87,7 +87,7 @@ export default function WindowComparison({ recommendations, practiceDate }: Prop
           return (
             <div
               key={id}
-              className={`relative flex flex-col rounded-2xl border p-5 transition ${
+              className={`relative flex flex-col rounded-2xl border p-6 transition ${
                 unavailable
                   ? "border-dashed border-navy-200 bg-navy-50/40"
                   : isTopPick
@@ -104,8 +104,8 @@ export default function WindowComparison({ recommendations, practiceDate }: Prop
               )}
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-extrabold text-navy-900">{label}</h4>
-                  <p className="text-[11px] text-ink-muted">
+                  <h4 className="font-display text-lg font-semibold text-navy-900">{label}</h4>
+                  <p className="text-[13px] text-ink-muted">
                     {hint} · {practiceDate}
                   </p>
                 </div>
@@ -126,7 +126,7 @@ export default function WindowComparison({ recommendations, practiceDate }: Prop
               </div>
 
               {unavailable ? (
-                <p className="mt-3 flex-1 text-xs leading-relaxed text-ink-muted">
+                <p className="mt-3 flex-1 text-[13px] leading-relaxed text-ink-muted">
                   {currentOnly
                     ? "No forecast-window records exist for this date. Only current-observation scores are available — current readings are not treated as future forecasts."
                     : "No scored recommendations for this window on the selected date."}
@@ -134,26 +134,26 @@ export default function WindowComparison({ recommendations, practiceDate }: Prop
               ) : best ? (
                 <div className="mt-4 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-bold text-navy-900">
+                    <span className="truncate text-[15px] font-bold text-navy-900">
                       {getGroundDisplayName(best.ground_id)}
                     </span>
                     <VerdictPill verdict={best.verdict} />
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-white/80 py-2 ring-1 ring-navy-100">
-                      <div className="text-[10px] font-bold uppercase text-ink-muted">Est.</div>
-                      <div className="text-base font-extrabold tabular-nums text-navy-900">{formatAqi(best.estimated_aqi)}</div>
+                      <div className="text-[11px] font-bold uppercase text-ink-muted">Est.</div>
+                      <div className="text-lg font-extrabold tabular-nums text-navy-900">{formatAqi(best.estimated_aqi)}</div>
                     </div>
                     <div className="rounded-xl bg-white/80 py-2 ring-1 ring-navy-100">
-                      <div className="text-[10px] font-bold uppercase text-ink-muted">Eff.</div>
-                      <div className="text-base font-extrabold tabular-nums text-navy-900">{formatAqi(best.effective_aqi)}</div>
+                      <div className="text-[11px] font-bold uppercase text-ink-muted">Eff.</div>
+                      <div className="text-lg font-extrabold tabular-nums text-navy-900">{formatAqi(best.effective_aqi)}</div>
                     </div>
                     <div className="rounded-xl bg-white/80 py-2 ring-1 ring-navy-100">
-                      <div className="text-[10px] font-bold uppercase text-ink-muted">Conf.</div>
-                      <div className="text-base font-extrabold tabular-nums text-navy-900">{formatConfidencePct(best.confidence_percentage)}</div>
+                      <div className="text-[11px] font-bold uppercase text-ink-muted">Conf.</div>
+                      <div className="text-lg font-extrabold tabular-nums text-navy-900">{formatConfidencePct(best.confidence_percentage)}</div>
                     </div>
                   </div>
-                  <p className="mt-2.5 text-[11px] leading-snug text-ink-muted">
+                  <p className="mt-2.5 text-[13px] leading-snug text-ink-muted">
                     {rows.length} ground{rows.length === 1 ? "" : "s"} scored ·{" "}
                     {formatWindowRange(best.window_start, best.window_end)}
                     {best.timezone ? ` ${best.timezone}` : ""}
@@ -165,12 +165,12 @@ export default function WindowComparison({ recommendations, practiceDate }: Prop
                 </div>
               ) : (
                 <div className="mt-4 flex-1">
-                  <p className="text-xs font-bold text-coral">
+                  <p className="text-[13px] font-bold text-coral">
                     Scored, but no eligible window — all grounds HOLD/UNVERIFIED.
                   </p>
                   <ul className="mt-2 space-y-1.5">
                     {rows.map((r) => (
-                      <li key={r.recommendation_id ?? r.ground_id} className="flex items-center justify-between text-xs text-ink-muted">
+                      <li key={r.recommendation_id ?? r.ground_id} className="flex items-center justify-between text-[13px] text-ink-muted">
                         <span className="truncate">{getGroundDisplayName(r.ground_id)}</span>
                         <VerdictPill verdict={r.verdict} />
                       </li>
