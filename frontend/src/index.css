@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Deep navy scale */
+  --color-navy-950: #0b0f1a;
+  --color-navy-900: #111827;
+  --color-navy-800: #172033;
+  --color-navy-700: #243049;
+  --color-navy-600: #31405f;
+  --color-navy-500: #43537a;
+  --color-navy-400: #6b7a99;
+  --color-navy-300: #9aa7c2;
+  --color-navy-200: #cdd5e6;
+  --color-navy-100: #e8ecf5;
+
+  /* Sidebar */
+  --color-side-950: #0d1220;
+  --color-side-900: #101522;
+  --color-side-800: #161d31;
+  --color-side-700: #1e2740;
+  --color-side-line: #232c47;
+
+  /* Canvas & accents */
+  --color-canvas: #f4f5f2;
+  --color-accent: #18b89a;
+  --color-accent-dark: #0d9c83;
+  --color-accent-soft: #e3f7f2;
+  --color-coral: #f07878;
+  --color-coral-soft: #fdeaea;
+  --color-grape: #a78bfa;
+  --color-grape-soft: #f0ebfe;
+  --color-ink: #172033;
+  --color-ink-muted: #7b8494;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-canvas font-sans text-ink antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(123 132 148 / 0.45) transparent;
+}
+
+::selection {
+  background: rgb(24 184 154 / 0.25);
+}
