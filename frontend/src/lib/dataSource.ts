@@ -64,14 +64,17 @@ export async function fetchRecommendations(
   params: GetRecommendationsParams,
 ): Promise<FetchResult<RecommendationsResponse>> {
   const baseUrl = apiBaseUrl();
-  if (!baseUrl || !mockAllowed()) {
+  if (!baseUrl) {
+    if (!mockAllowed()) {
+      throw new ApiRequestError(
+        "VITE_API_URL is not configured and mock data is disabled (VITE_USE_MOCK=false).",
+      );
+    }
     return {
       data: mockGetRecommendations(params),
       source: "mock",
       fetchedAt: new Date().toISOString(),
-      fallbackReason: !baseUrl
-        ? "VITE_API_URL is not configured — showing bundled mock fixtures."
-        : "Live API disabled via VITE_USE_MOCK=false — showing mock fixtures.",
+      fallbackReason: "VITE_API_URL is not configured — showing bundled mock fixtures.",
     };
   }
 
@@ -98,14 +101,17 @@ export async function fetchStaleStationDemo(
   request: StaleStationRequest,
 ): Promise<FetchResult<StaleStationResponse>> {
   const baseUrl = apiBaseUrl();
-  if (!baseUrl || !mockAllowed()) {
+  if (!baseUrl) {
+    if (!mockAllowed()) {
+      throw new ApiRequestError(
+        "VITE_API_URL is not configured and mock data is disabled (VITE_USE_MOCK=false).",
+      );
+    }
     return {
       data: mockPostStaleStation(),
       source: "mock",
       fetchedAt: new Date().toISOString(),
-      fallbackReason: !baseUrl
-        ? "VITE_API_URL is not configured — showing mock stale-station demo."
-        : "Live API disabled via VITE_USE_MOCK=false — showing mock stale-station demo.",
+      fallbackReason: "VITE_API_URL is not configured — showing mock stale-station demo.",
     };
   }
 

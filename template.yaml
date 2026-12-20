@@ -143,6 +143,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - http://localhost:5173
+          - https://creaseclear-frontend.amplify.app
         AllowMethods:
           - GET
           - POST
