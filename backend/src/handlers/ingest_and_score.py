@@ -54,6 +54,11 @@ def ingest_and_score(
     # configuration keep their existing behaviour; failures are isolated and
     # reported, never fatal to scoring.
     forecast_inputs: dict[tuple[str, str], Any] = {}
+    # (practice_date, forecast_map) pairs to score. Provider ingestion may
+    # cover multiple practice dates (e.g. today + tomorrow); each persisted
+    # forecast vintage is scored for its own date so future-day windows get
+    # real MODEL_FORECAST recommendations, not just today's.
+    window_specs: list[tuple[Optional[str], dict[tuple[str, str], Any]]] = []
     ingestion_summary: Optional[dict[str, Any]] = None
     if use_providers:
         from src.services.ingestion import run_provider_ingestion
@@ -67,6 +72,8 @@ def ingest_and_score(
             registry_stations=PILOT_STATIONS,
         )
         forecast_inputs = ingestion.forecast_inputs
+        for forecast_date, fmap in ingestion.forecast_inputs_by_date.items():
+            window_specs.append((forecast_date, fmap))
         ingestion_summary = {
             "observations_fetched": ingestion.observations_fetched,
             "observations_written": ingestion.observations_written,
@@ -74,6 +81,8 @@ def ingest_and_score(
             "forecasts_written": ingestion.forecasts_written,
             "errors": ingestion.errors,
         }
+    if not window_specs and (include_windows or forecast_inputs):
+        window_specs.append((practice_date, forecast_inputs))
 
     recommendations_written = 0
     for ground in grounds:
@@ -88,14 +97,14 @@ def ingest_and_score(
             repo.save_recommendation(result)
             recommendations_written += 1
 
-            if include_windows or forecast_inputs:
+            for spec_date, spec_forecasts in window_specs:
                 for window in DEFAULT_PRACTICE_WINDOWS.values():
                     window_result = score_ground_window(
                         ground=ground,
                         session_type=session_type,
                         window=window,
-                        practice_date=practice_date,
-                        forecast_input=forecast_inputs.get(
+                        practice_date=spec_date,
+                        forecast_input=spec_forecasts.get(
                             (ground.ground_id, window.window_id)
                         ),
                         allow_simulated=allow_simulated_windows,

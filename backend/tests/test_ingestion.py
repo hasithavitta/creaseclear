@@ -285,6 +285,7 @@ class TestIngestAndScoreWithProviders(unittest.TestCase):
     def test_use_providers_writes_window_recommendations(self) -> None:
         fake_summary = type("S", (), {})()
         fake_summary.forecast_inputs = {}
+        fake_summary.forecast_inputs_by_date = {}
         fake_summary.observations_fetched = 0
         fake_summary.observations_written = 0
         fake_summary.observations_skipped = 0
@@ -301,9 +302,11 @@ class TestIngestAndScoreWithProviders(unittest.TestCase):
             built = build_window_forecast_inputs(
                 ground, payload, REF, [PRACTICE_DATE]
             )
-            fake_summary.forecast_inputs = {
+            flat = {
                 (gid, wid): fc for (gid, wid, _d), fc in built.items()
             }
+            fake_summary.forecast_inputs = flat
+            fake_summary.forecast_inputs_by_date = {PRACTICE_DATE: flat}
             return fake_summary
 
         with patch("boto3.resource", return_value=self.fake_ddb), patch(
