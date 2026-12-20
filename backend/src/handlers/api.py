@@ -238,7 +238,10 @@ def handle_demo_stale_station(
     }
 
     target_snapshots = snapshots_by_ground[target_ground.ground_id]
-    weighted_before, _ = weight_stations(target_ground, target_snapshots, ref_time)
+    weighted_before, _ = weight_stations(
+        target_ground, target_snapshots, ref_time,
+        max_age_hours=engine.max_fresh_age_hours,
+    )
     if not weighted_before:
         return _json_response(
             422,
@@ -294,7 +297,8 @@ def handle_demo_stale_station(
 
     # Verify whether any valid fresh station remains after the staleness simulation.
     fresh_weighted, _ = weight_stations(
-        target_ground, fresh_simulated_snapshots, ref_time
+        target_ground, fresh_simulated_snapshots, ref_time,
+        max_age_hours=engine.max_fresh_age_hours,
     )
 
     after_results: list[ScoringResult] = []

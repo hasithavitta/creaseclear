@@ -47,6 +47,20 @@ class DataMode(str, Enum):
     SIMULATED = "SIMULATED"
 
 
+class EvidenceType(str, Enum):
+    """Kind of evidence behind an AQI estimate.
+
+    OBSERVATION: readings from physical air-quality monitoring stations.
+    MODEL_FORECAST: model-generated grid-point forecasts — never physical
+        station observations.
+    SIMULATED: deterministic synthetic demonstration fixtures.
+    """
+
+    OBSERVATION = "OBSERVATION"
+    MODEL_FORECAST = "MODEL_FORECAST"
+    SIMULATED = "SIMULATED"
+
+
 @dataclass(frozen=True)
 class Ground:
     """Cricket ground metadata and coordinates."""
@@ -61,13 +75,18 @@ class Ground:
 
 @dataclass(frozen=True)
 class StationReading:
-    """Raw air-quality observation from a monitoring station."""
+    """Raw air-quality reading from a station or model grid point.
+
+    ``evidence_type`` defaults to OBSERVATION for backward compatibility;
+    forecast inputs and simulated fixtures must set it explicitly.
+    """
 
     station_id: str
     latitude: Optional[float]
     longitude: Optional[float]
     aqi: Optional[float]
     observed_at: Optional[str]
+    evidence_type: EvidenceType = EvidenceType.OBSERVATION
 
 
 @dataclass(frozen=True)
@@ -80,6 +99,7 @@ class WeightedStation:
     aqi: float
     raw_weight: float
     normalized_weight: float
+    evidence_type: EvidenceType = EvidenceType.OBSERVATION
 
     def to_dict(self) -> dict[str, object]:
         """Serialize contributing station details."""
@@ -90,6 +110,7 @@ class WeightedStation:
             "aqi": round(self.aqi, 2),
             "raw_weight": self.raw_weight,
             "normalized_weight": self.normalized_weight,
+            "evidence_type": self.evidence_type.value,
         }
 
 
@@ -161,6 +182,8 @@ class ScoringResult:
     source_timestamp: Optional[str] = None
     forecast_valid_from: Optional[str] = None
     forecast_valid_until: Optional[str] = None
+    evidence_type: Optional[EvidenceType] = None
+    source_model: Optional[str] = None
 
     def to_dict(self) -> dict[str, object]:
         """Serialize scoring result to a JSON-compatible dictionary."""
@@ -200,6 +223,10 @@ class ScoringResult:
             "source_timestamp": self.source_timestamp,
             "forecast_valid_from": self.forecast_valid_from,
             "forecast_valid_until": self.forecast_valid_until,
+            "evidence_type": (
+                self.evidence_type.value if self.evidence_type is not None else None
+            ),
+            "source_model": self.source_model,
             "generated_at": self.generated_at,
             "explanation": self.explanation,
         }

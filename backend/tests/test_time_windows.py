@@ -214,7 +214,9 @@ class TestWindowScoringAndProvenance(unittest.TestCase):
             reference_time=REF_TIME,
         )
         self.assertEqual(fresh_forecast.verdict, Verdict.GO)
-        self.assertEqual(fresh_forecast.confidence, ConfidenceLevel.HIGH)
+        # Forecast confidence is capped at MEDIUM — model grid output is
+        # not a physical station observation (Phase 2 evidence types).
+        self.assertEqual(fresh_forecast.confidence, ConfidenceLevel.MEDIUM)
         self.assertEqual(fresh_forecast.source_timestamp, "2026-12-20T03:45:00Z")
         self.assertEqual(
             fresh_forecast.forecast_valid_from, "2026-12-21T06:00:00+05:30"

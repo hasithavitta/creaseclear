@@ -7,6 +7,7 @@ from typing import Any, Optional
 from src.models.scoring import (
     ConfidenceLevel,
     DataMode,
+    EvidenceType,
     Ground,
     ScoringFlag,
     ScoringResult,
@@ -48,6 +49,16 @@ def _get_required_env(name: str) -> str:
     if not value:
         raise RuntimeError(f"Missing required environment variable: {name}")
     return value
+
+
+def _parse_evidence_type(value: Any) -> EvidenceType:
+    """Parse a stored evidence_type, defaulting to OBSERVATION."""
+    if value is None:
+        return EvidenceType.OBSERVATION
+    try:
+        return EvidenceType(str(value))
+    except ValueError:
+        return EvidenceType.OBSERVATION
 
 
 class DynamoDBRepository:
@@ -199,6 +210,7 @@ class DynamoDBRepository:
                     aqi=float(st["aqi"]),
                     raw_weight=float(st["raw_weight"]),
                     normalized_weight=float(st["normalized_weight"]),
+                    evidence_type=_parse_evidence_type(st.get("evidence_type")),
                 )
                 for st in item.get("contributing_stations", [])
             )
@@ -248,6 +260,8 @@ class DynamoDBRepository:
                     source_timestamp=item.get("source_timestamp"),
                     forecast_valid_from=item.get("forecast_valid_from"),
                     forecast_valid_until=item.get("forecast_valid_until"),
+                    evidence_type=_parse_evidence_type(item.get("evidence_type")),
+                    source_model=item.get("source_model"),
                 )
             )
         return results

@@ -140,6 +140,7 @@ class TestSessionTypesAndRanking(unittest.TestCase):
                 "aqi",
                 "raw_weight",
                 "normalized_weight",
+                "evidence_type",
             },
         )
 

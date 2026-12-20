@@ -7,7 +7,7 @@ SIMULATED station inputs when no live forecast provider is configured.
 from datetime import datetime, timedelta, timezone
 import hashlib
 
-from src.models.scoring import Ground, StationReading
+from src.models.scoring import EvidenceType, Ground, StationReading
 
 SIMULATED_PROVIDER_NAME = "creaseclear-demo-scenario"
 
@@ -60,6 +60,7 @@ def get_simulated_window_stations(
             longitude=ground.longitude + 0.005,
             aqi=aqi_primary,
             observed_at=observed_primary,
+            evidence_type=EvidenceType.SIMULATED,
         ),
         StationReading(
             station_id=f"sim-{ground.ground_id}-2",
@@ -67,5 +68,6 @@ def get_simulated_window_stations(
             longitude=ground.longitude + 0.008,
             aqi=aqi_secondary,
             observed_at=observed_secondary,
+            evidence_type=EvidenceType.SIMULATED,
         ),
     )

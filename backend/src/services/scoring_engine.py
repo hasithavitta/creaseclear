@@ -6,6 +6,7 @@ from typing import Iterable, Mapping, Optional, Sequence
 from src.models.scoring import (
     ConfidenceLevel,
     DisagreementResult,
+    EvidenceType,
     FreshnessResult,
     Ground,
     RankedGround,
@@ -118,13 +119,24 @@ class ScoringEngine:
             )
         )
 
+        # Contributors: latest valid observation per station, fresh only.
         weighted_stations, estimated_aqi = weight_stations(
             ground=ground,
             stations=stations,
             reference_time=ref_time,
+            max_age_hours=self.max_fresh_age_hours,
+        )
+        # Freshness is evaluated over ALL valid observations (including stale
+        # ones) so an all-stale ground still reports STALE_DATA rather than
+        # being silently treated as having no data at all.
+        valid_stations, _ = weight_stations(
+            ground=ground,
+            stations=stations,
+            reference_time=ref_time,
+            max_age_hours=None,
         )
         freshness = evaluate_freshness(
-            stations=weighted_stations,
+            stations=valid_stations,
             max_age_hours=self.max_fresh_age_hours,
         )
         disagreement = detect_disagreement(
@@ -161,6 +173,16 @@ class ScoringEngine:
         if len(weighted_stations) == 1:
             flags.append(ScoringFlag.SINGLE_STATION)
 
+        # Evidence type is derived from the contributing readings: a single
+        # homogeneous set propagates its type (OBSERVATION or SIMULATED);
+        # mixed or empty contributor sets default to OBSERVATION.
+        contributor_types = {st.evidence_type for st in weighted_stations}
+        result_evidence_type = (
+            next(iter(contributor_types))
+            if len(contributor_types) == 1
+            else EvidenceType.OBSERVATION
+        )
+
         return ScoringResult(
             ground_id=ground.ground_id,
             session_type=session_type,
@@ -175,6 +197,7 @@ class ScoringEngine:
             explanation=disagreement.explanation,
             freshest_age_hours=freshness.freshest_age_hours,
             confidence_penalty=confidence_penalty,
+            evidence_type=result_evidence_type,
         )
 
     def score_and_rank_grounds(
