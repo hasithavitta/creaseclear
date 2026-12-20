@@ -61,6 +61,30 @@ def _parse_evidence_type(value: Any) -> EvidenceType:
         return EvidenceType.OBSERVATION
 
 
+def _parse_is_active(value: Any) -> bool:
+    """Parse an is_active flag, defaulting to True for legacy records."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() not in ("false", "0", "no", "inactive")
+    return bool(value)
+
+
+def _ground_from_item(item: dict[str, Any]) -> Ground:
+    """Build a Ground domain model from a deserialized DynamoDB item."""
+    return Ground(
+        ground_id=str(item["ground_id"]),
+        name=str(item.get("name", item["ground_id"])),
+        latitude=float(item["latitude"]),
+        longitude=float(item["longitude"]),
+        city=str(item.get("city", "")),
+        timezone=item.get("timezone"),
+        ground_type=item.get("ground_type"),
+        verification_source=item.get("verification_source"),
+        is_active=_parse_is_active(item.get("is_active")),
+    )
+
+
 class DynamoDBRepository:
     """Data access layer wrapping the three CreaseClear DynamoDB tables."""
 
@@ -101,16 +125,9 @@ class DynamoDBRepository:
         grounds: list[Ground] = []
         for raw in items:
             item = from_dynamodb_value(raw)
-            grounds.append(
-                Ground(
-                    ground_id=str(item["ground_id"]),
-                    name=str(item.get("name", item["ground_id"])),
-                    latitude=float(item["latitude"]),
-                    longitude=float(item["longitude"]),
-                    city=str(item.get("city", "")),
-                    timezone=item.get("timezone"),
-                )
-            )
+            ground = _ground_from_item(item)
+            if ground.is_active:
+                grounds.append(ground)
         return grounds
 
     def get_ground(self, ground_id: str) -> Optional[Ground]:
@@ -120,14 +137,7 @@ class DynamoDBRepository:
         if not raw:
             return None
         item = from_dynamodb_value(raw)
-        return Ground(
-            ground_id=str(item["ground_id"]),
-            name=str(item.get("name", item["ground_id"])),
-            latitude=float(item["latitude"]),
-            longitude=float(item["longitude"]),
-            city=str(item.get("city", "")),
-            timezone=item.get("timezone"),
-        )
+        return _ground_from_item(item)
 
     def get_snapshots_for_ground(self, ground_id: str) -> list[StationReading]:
         """Query StationSnapshotsTable by ground_id using ground-observed-index."""

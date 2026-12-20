@@ -47,6 +47,16 @@ class DataMode(str, Enum):
     SIMULATED = "SIMULATED"
 
 
+class GroundType(str, Enum):
+    """Classification of a registered cricket ground."""
+
+    STADIUM = "STADIUM"
+    UNIVERSITY = "UNIVERSITY"
+    ACADEMY = "ACADEMY"
+    MUNICIPAL = "MUNICIPAL"
+    OTHER = "OTHER"
+
+
 class EvidenceType(str, Enum):
     """Kind of evidence behind an AQI estimate.
 
@@ -71,6 +81,9 @@ class Ground:
     longitude: float
     city: str = ""
     timezone: Optional[str] = None
+    ground_type: Optional[str] = None
+    verification_source: Optional[str] = None
+    is_active: bool = True
 
 
 @dataclass(frozen=True)
