@@ -1,0 +1,256 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  CreaseClear - Cricket-ground air-quality intelligence and recommendation platform.
+  Target region: ap-south-1.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Deployment environment name.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 256
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        GROUNDS_TABLE: !Ref GroundsTable
+        STATION_SNAPSHOTS_TABLE: !Ref StationSnapshotsTable
+        GROUND_RECOMMENDATIONS_TABLE: !Ref GroundRecommendationsTable
+        LOG_LEVEL: INFO
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # DynamoDB Tables (On-Demand / PAY_PER_REQUEST)
+  # ---------------------------------------------------------------------------
+  GroundsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-grounds"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: ground_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: ground_id
+          KeyType: HASH
+
+  StationSnapshotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-station-snapshots"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: snapshot_id
+          AttributeType: S
+        - AttributeName: ground_id
+          AttributeType: S
+        - AttributeName: observed_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: snapshot_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ground-observed-index
+          KeySchema:
+            - AttributeName: ground_id
+              KeyType: HASH
+            - AttributeName: observed_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  GroundRecommendationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-ground-recommendations"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: recommendation_id
+          AttributeType: S
+        - AttributeName: ground_id
+          AttributeType: S
+        - AttributeName: session_type
+          AttributeType: S
+        - AttributeName: generated_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: recommendation_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ground-session-index
+          KeySchema:
+            - AttributeName: ground_id
+              KeyType: HASH
+            - AttributeName: session_type
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: session-generated-index
+          KeySchema:
+            - AttributeName: session_type
+              KeyType: HASH
+            - AttributeName: generated_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  # ---------------------------------------------------------------------------
+  # API Gateway HTTP API
+  # ---------------------------------------------------------------------------
+  CreaseClearHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - http://localhost:5173
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Amz-Date
+          - X-Api-Key
+          - X-Amz-Security-Token
+
+  # ---------------------------------------------------------------------------
+  # CloudWatch Log Groups
+  # ---------------------------------------------------------------------------
+  IngestAndScoreLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-ingest-and-score"
+      RetentionInDays: 14
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-api"
+      RetentionInDays: 14
+
+  # ---------------------------------------------------------------------------
+  # Lambda Functions
+  # ---------------------------------------------------------------------------
+  IngestAndScoreLambda:
+    Type: AWS::Serverless::Function
+    DependsOn: IngestAndScoreLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-ingest-and-score"
+      CodeUri: backend/
+      Handler: src.handlers.ingest_and_score.lambda_handler
+      Description: Scheduled air-quality ingestion and cricket-ground scoring worker.
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: ReadGrounds
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:BatchGetItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource: !GetAtt GroundsTable.Arn
+            - Sid: ReadWriteStationSnapshots
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt StationSnapshotsTable.Arn
+                - !Sub "${StationSnapshotsTable.Arn}/index/*"
+            - Sid: ReadWriteGroundRecommendations
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt GroundRecommendationsTable.Arn
+                - !Sub "${GroundRecommendationsTable.Arn}/index/*"
+      Events:
+        ScheduledIngest:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+            Description: Trigger CreaseClear ingestion and scoring every 15 minutes
+            Enabled: true
+
+  ApiLambda:
+    Type: AWS::Serverless::Function
+    DependsOn: ApiLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-api"
+      CodeUri: backend/
+      Handler: src.handlers.api.lambda_handler
+      Description: HTTP API handler for CreaseClear recommendations and demo endpoints.
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: ReadGrounds
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:BatchGetItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource: !GetAtt GroundsTable.Arn
+            - Sid: ReadStationSnapshots
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt StationSnapshotsTable.Arn
+                - !Sub "${StationSnapshotsTable.Arn}/index/*"
+            - Sid: ReadGroundRecommendations
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource:
+                - !GetAtt GroundRecommendationsTable.Arn
+                - !Sub "${GroundRecommendationsTable.Arn}/index/*"
+      Events:
+        GetRecommendations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CreaseClearHttpApi
+            Path: /recommendations
+            Method: GET
+        PostDemoStaleStation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CreaseClearHttpApi
+            Path: /demo/stale-station
+            Method: POST
+
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway HTTP API endpoint URL
+    Value: !Sub "https://${CreaseClearHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  GroundsTableName:
+    Description: DynamoDB Grounds table name
+    Value: !Ref GroundsTable
+  StationSnapshotsTableName:
+    Description: DynamoDB StationSnapshots table name
+    Value: !Ref StationSnapshotsTable
+  GroundRecommendationsTableName:
+    Description: DynamoDB GroundRecommendations table name
+    Value: !Ref GroundRecommendationsTable

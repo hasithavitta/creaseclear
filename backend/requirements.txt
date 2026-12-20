@@ -1,0 +1,2 @@
+# Minimal dependencies for initial Lambda structure
+boto3>=1.34.0
