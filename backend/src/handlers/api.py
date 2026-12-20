@@ -1,8 +1,10 @@
 """API Gateway HTTP API Lambda handler."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import json
 import logging
+import os
 from typing import Any, Optional
 
 from src.models.scoring import (
@@ -32,6 +34,13 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 SIMULATED_STALE_AGE_HOURS = 4.5
+
+# Read-time freshness guard: persisted recommendations older than this are
+# invalidated to UNVERIFIED rather than served as current. The scheduled
+# ingest runs every 15 minutes, so 6h means several missed runs.
+RECOMMENDATION_MAX_AGE_HOURS = float(
+    os.environ.get("RECOMMENDATION_MAX_AGE_HOURS", "6.0")
+)
 
 CORS_HEADERS = {
     "Content-Type": "application/json",
@@ -110,6 +119,57 @@ def _extract_ground_snapshot(
     raise KeyError(f"Ground '{ground_id}' missing from ranked results.")
 
 
+def _apply_read_time_freshness(
+    result: ScoringResult, now: datetime
+) -> ScoringResult:
+    """Invalidate persisted recommendations whose evidence is no longer current.
+
+    A record is stale when it was generated too long ago or when its forecast
+    validity window has already ended. Stale records are returned as explicit
+    UNVERIFIED with null AQI values — never as a current recommendation.
+    """
+    reasons: list[str] = []
+    generated_dt = parse_utc_timestamp(result.generated_at)
+    if generated_dt is None:
+        reasons.append("unparseable generated_at")
+    else:
+        age_hours = (now - generated_dt).total_seconds() / 3600.0
+        if age_hours > RECOMMENDATION_MAX_AGE_HOURS:
+            reasons.append(
+                f"generated {age_hours:.1f}h ago (> {RECOMMENDATION_MAX_AGE_HOURS:.1f}h)"
+            )
+    valid_until_dt = parse_utc_timestamp(result.forecast_valid_until)
+    if valid_until_dt is not None and valid_until_dt < now:
+        reasons.append("forecast validity window has ended")
+
+    if not reasons:
+        return result
+
+    flags = list(result.flags)
+    if ScoringFlag.STALE_DATA not in flags:
+        flags.append(ScoringFlag.STALE_DATA)
+    note = (
+        "Recommendation invalidated at read time: "
+        + "; ".join(reasons)
+        + "."
+    )
+    explanation = (
+        f"{result.explanation} {note}" if result.explanation else note
+    )
+    return replace(
+        result,
+        estimated_aqi=None,
+        effective_aqi=None,
+        confidence_penalty=None,
+        confidence=ConfidenceLevel.LOW,
+        confidence_percentage=0.0,
+        verdict=Verdict.UNVERIFIED,
+        flags=tuple(flags),
+        contributing_stations=(),
+        explanation=explanation,
+    )
+
+
 def handle_get_recommendations(
     query_params: dict[str, Any],
     repository: DynamoDBRepository,
@@ -161,6 +221,8 @@ def handle_get_recommendations(
             )
 
     results = repository.get_recommendations_by_session(session_type)
+    now = datetime.now(timezone.utc)
+    results = [_apply_read_time_freshness(r, now) for r in results]
     if date_filter is not None:
         results = [r for r in results if r.practice_date == date_filter]
     if window_filter is not None:

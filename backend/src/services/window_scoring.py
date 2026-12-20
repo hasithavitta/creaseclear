@@ -47,9 +47,10 @@ ELIGIBLE_VERDICTS = frozenset({Verdict.GO, Verdict.CAUTION})
 
 # Forecast evidence safeguards (prototype assumptions, not calibrated values):
 # - A forecast is decision-relevant only within FORECAST_MAX_ISSUE_AGE_HOURS of
-#   its issue time. This is issue-age semantics for model output — distinct
-#   from the 3-hour physical-station freshness cutoff, which does not apply
-#   to forecasts.
+#   its best-available vintage timestamp (true model issue time when the
+#   provider reports one, otherwise retrieval time). This is vintage-age
+#   semantics for model output — distinct from the 3-hour physical-station
+#   freshness cutoff, which does not apply to forecasts.
 # - Temporal weight decays over FORECAST_TIME_DECAY_HOURS of issue age.
 # - Model forecasts are capped at MEDIUM confidence: grid-point model output
 #   has no observational verification, so HIGH confidence is reserved for
@@ -73,14 +74,37 @@ class ForecastWindowInput:
     forecast_generated_at: Optional[str] = None
     is_cached: bool = False
     issued_at: Optional[str] = None
+    retrieved_at: Optional[str] = None
     valid_from: Optional[str] = None
     valid_until: Optional[str] = None
     model: Optional[str] = None
+    # Model-specific vintage-age limit; None falls back to the default
+    # FORECAST_MAX_ISSUE_AGE_HOURS. When a provider cannot report a true
+    # model issue/initialization time, this is a RETRIEVAL-AGE policy —
+    # it bounds how old our copy of the forecast is, not the model cycle.
+    max_issue_age_hours: Optional[float] = None
+    # AQI standard identifier for the forecast values (e.g. US EPA AQI
+    # derived from PM2.5). None means the standard is unspecified.
+    aqi_standard: Optional[str] = None
 
     @property
     def effective_issued_at(self) -> Optional[str]:
         """Return issued_at, falling back to forecast_generated_at."""
         return self.issued_at or self.forecast_generated_at
+
+    @property
+    def vintage_at(self) -> Optional[str]:
+        """Best-available evidence vintage timestamp.
+
+        Prefers the true model issue time; falls back to retrieval time,
+        then forecast generation time. Retrieval time is NEVER presented
+        as a verified model initialization time.
+        """
+        return (
+            self.issued_at
+            or self.retrieved_at
+            or self.forecast_generated_at
+        )
 
 
 def build_recommendation_id(
@@ -139,8 +163,9 @@ def _unverified_forecast_result(
         freshest_age_hours=None,
         evidence_type=EvidenceType.MODEL_FORECAST,
         source_provider=forecast_input.provider,
-        source_timestamp=forecast_input.effective_issued_at,
+        source_timestamp=forecast_input.vintage_at,
         source_model=forecast_input.model,
+        aqi_standard=forecast_input.aqi_standard,
     )
 
 
@@ -165,11 +190,11 @@ def _score_model_forecast(
         else reference_time.replace(tzinfo=timezone.utc)
     )
     generated_at = ref_time.isoformat().replace("+00:00", "Z")
-    issued_at = forecast_input.effective_issued_at
-    issued_dt = parse_utc_timestamp(issued_at) if issued_at else None
+    vintage_at = forecast_input.vintage_at
+    vintage_dt = parse_utc_timestamp(vintage_at) if vintage_at else None
     provider_label = forecast_input.provider or "unknown-provider"
 
-    if issued_dt is None:
+    if vintage_dt is None:
         return _unverified_forecast_result(
             ground,
             session_type,
@@ -177,12 +202,17 @@ def _score_model_forecast(
             (ScoringFlag.NO_VALID_DATA,),
             (
                 f"Model forecast from {provider_label} has no valid issue "
-                "timestamp; forecast freshness cannot be verified."
+                "or retrieval timestamp; forecast freshness cannot be verified."
             ),
             forecast_input,
         )
 
-    issue_age_hours = (ref_time - issued_dt).total_seconds() / 3600.0
+    issue_age_hours = (ref_time - vintage_dt).total_seconds() / 3600.0
+    max_issue_age = (
+        forecast_input.max_issue_age_hours
+        if forecast_input.max_issue_age_hours is not None
+        else FORECAST_MAX_ISSUE_AGE_HOURS
+    )
     if issue_age_hours < 0.0:
         return _unverified_forecast_result(
             ground,
@@ -190,22 +220,26 @@ def _score_model_forecast(
             ref_time,
             (ScoringFlag.NO_VALID_DATA,),
             (
-                f"Model forecast from {provider_label} has an issue timestamp "
-                "in the future; forecast cannot be trusted."
+                f"Model forecast from {provider_label} has a vintage "
+                "timestamp in the future; forecast cannot be trusted."
             ),
             forecast_input,
         )
-    if issue_age_hours > FORECAST_MAX_ISSUE_AGE_HOURS:
+    if issue_age_hours > max_issue_age:
+        age_basis = (
+            "issue time" if forecast_input.issued_at else "retrieval time"
+        )
         return _unverified_forecast_result(
             ground,
             session_type,
             ref_time,
             (ScoringFlag.STALE_DATA,),
             (
-                f"Model forecast from {provider_label} was issued "
-                f"{issue_age_hours:.1f}h ago, exceeding the "
-                f"{FORECAST_MAX_ISSUE_AGE_HOURS:.1f}h forecast validity "
-                "window; no current estimate is available."
+                f"Model forecast from {provider_label} is "
+                f"{issue_age_hours:.1f}h old by {age_basis}, exceeding the "
+                f"{max_issue_age:.1f}h forecast vintage limit "
+                "(retrieval-age policy when model issue time is "
+                "unavailable); no current estimate is available."
             ),
             forecast_input,
         )
@@ -305,7 +339,7 @@ def _score_model_forecast(
         stations=weighted_tuple,
         freshness=freshness,
         disagreement=disagreement,
-        max_fresh_age_hours=FORECAST_MAX_ISSUE_AGE_HOURS,
+        max_fresh_age_hours=max_issue_age,
     )
     # Forecast safeguard: model output is never HIGH confidence.
     if confidence == ConfidenceLevel.HIGH:
@@ -331,12 +365,25 @@ def _score_model_forecast(
     model_label = (
         f", model {forecast_input.model}" if forecast_input.model else ""
     )
+    if forecast_input.issued_at:
+        vintage_note = f"issued {forecast_input.issued_at}"
+    else:
+        vintage_note = (
+            f"retrieved {forecast_input.retrieved_at or vintage_at} "
+            "(model issue time unavailable)"
+        )
+    aqi_note = (
+        f" AQI standard: {forecast_input.aqi_standard}."
+        if forecast_input.aqi_standard
+        else ""
+    )
     explanation = (
         f"Model-generated forecast from {provider_label}{model_label} "
-        f"issued {issued_at} ({issue_age_hours:.1f}h ago); forecast validity "
+        f"{vintage_note} ({issue_age_hours:.1f}h old); forecast validity "
         f"{forecast_input.valid_from or 'n/a'} to "
-        f"{forecast_input.valid_until or 'n/a'}. Forecast confidence capped "
-        "at MEDIUM — model grid output is not a physical station observation."
+        f"{forecast_input.valid_until or 'n/a'}.{aqi_note} Forecast "
+        "confidence capped at MEDIUM — model grid output is not a "
+        "physical station observation."
     )
     if disagreement.explanation:
         explanation = f"{explanation} {disagreement.explanation}"
@@ -357,8 +404,9 @@ def _score_model_forecast(
         freshest_age_hours=issue_age_hours,
         evidence_type=EvidenceType.MODEL_FORECAST,
         source_provider=forecast_input.provider,
-        source_timestamp=issued_at,
+        source_timestamp=vintage_at,
         source_model=forecast_input.model,
+        aqi_standard=forecast_input.aqi_standard,
     )
 
 

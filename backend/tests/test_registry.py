@@ -19,7 +19,7 @@ from src.services.registry import (
     validate_registry,
 )
 from src.utils.geo import haversine_km
-from test_lambda_integration import _FakeDynamoDBResource, _FakeTable
+from tests.test_lambda_integration import _FakeDynamoDBResource, _FakeTable
 
 WANKHEDE = next(g for g in PILOT_GROUNDS if g.ground_id == "g-wankhede")
 CHINNASWAMY = next(g for g in PILOT_GROUNDS if g.ground_id == "g-chinnaswamy")

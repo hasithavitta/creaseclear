@@ -128,6 +128,10 @@ class TestLambdaIntegration(unittest.TestCase):
             },
         )
         self.env_patch.start()
+        # Fixture records use a fixed generated_at; keep the read-time
+        # freshness gate from invalidating them regardless of wall-clock time.
+        self.age_patch = patch.object(api, "RECOMMENDATION_MAX_AGE_HOURS", 100000.0)
+        self.age_patch.start()
 
         self.grounds_table = _FakeTable(
             "ground_id",
@@ -194,6 +198,7 @@ class TestLambdaIntegration(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.env_patch.stop()
+        self.age_patch.stop()
 
     def test_ingest_and_score_persists_all_sessions_with_provenance(self) -> None:
         with patch("boto3.resource", return_value=self.fake_ddb):

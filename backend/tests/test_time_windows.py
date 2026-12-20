@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from test_lambda_integration import _FakeDynamoDBResource, _FakeTable
+from tests.test_lambda_integration import _FakeDynamoDBResource, _FakeTable
 
 from src.handlers import api, ingest_and_score
 from src.models.scoring import (

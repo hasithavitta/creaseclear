@@ -27,6 +27,10 @@ Globals:
         GROUNDS_TABLE: !Ref GroundsTable
         STATION_SNAPSHOTS_TABLE: !Ref StationSnapshotsTable
         GROUND_RECOMMENDATIONS_TABLE: !Ref GroundRecommendationsTable
+        FORECAST_SNAPSHOTS_TABLE: !Ref ForecastSnapshotsTable
+        CPCB_API_KEY_SECRET_NAME: !Sub "${AWS::StackName}-cpcb-api-key"
+        PROVIDER_INGESTION_ENABLED: "true"
+        RECOMMENDATION_MAX_AGE_HOURS: "6.0"
         LOG_LEVEL: INFO
 
 Resources:
@@ -105,6 +109,31 @@ Resources:
           Projection:
             ProjectionType: ALL
 
+  ForecastSnapshotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-forecast-snapshots"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: forecast_id
+          AttributeType: S
+        - AttributeName: ground_id
+          AttributeType: S
+        - AttributeName: window_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: forecast_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ground-window-index
+          KeySchema:
+            - AttributeName: ground_id
+              KeyType: HASH
+            - AttributeName: window_id
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
   # ---------------------------------------------------------------------------
   # API Gateway HTTP API
   # ---------------------------------------------------------------------------
@@ -172,6 +201,20 @@ Resources:
               Resource:
                 - !GetAtt StationSnapshotsTable.Arn
                 - !Sub "${StationSnapshotsTable.Arn}/index/*"
+            - Sid: ReadWriteForecastSnapshots
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt ForecastSnapshotsTable.Arn
+                - !Sub "${ForecastSnapshotsTable.Arn}/index/*"
+            - Sid: ReadCpcbApiKeySecret
+              Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${AWS::StackName}-cpcb-api-key*"
             - Sid: ReadWriteGroundRecommendations
               Effect: Allow
               Action:
@@ -254,3 +297,6 @@ Outputs:
   GroundRecommendationsTableName:
     Description: DynamoDB GroundRecommendations table name
     Value: !Ref GroundRecommendationsTable
+  ForecastSnapshotsTableName:
+    Description: DynamoDB ForecastSnapshots table name
+    Value: !Ref ForecastSnapshotsTable

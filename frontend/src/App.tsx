@@ -142,7 +142,7 @@ export default function App() {
       <Sidebar active={activeSection} onNavigate={navigate} />
 
       {/* Workspace card */}
-      <div className="lg:pl-[4.5rem]">
+      <div className="lg:pl-52">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-8 lg:px-12 lg:py-8">
           <div className="rounded-[2rem] bg-[#fbfaf7] p-5 shadow-[0_2px_40px_-12px_rgb(23_32_51/0.15)] ring-1 ring-navy-900/5 sm:p-8 lg:p-10">
             <Header

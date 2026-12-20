@@ -197,6 +197,7 @@ class ScoringResult:
     forecast_valid_until: Optional[str] = None
     evidence_type: Optional[EvidenceType] = None
     source_model: Optional[str] = None
+    aqi_standard: Optional[str] = None
 
     def to_dict(self) -> dict[str, object]:
         """Serialize scoring result to a JSON-compatible dictionary."""
@@ -240,6 +241,7 @@ class ScoringResult:
                 self.evidence_type.value if self.evidence_type is not None else None
             ),
             "source_model": self.source_model,
+            "aqi_standard": self.aqi_standard,
             "generated_at": self.generated_at,
             "explanation": self.explanation,
         }

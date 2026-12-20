@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 import json
 import logging
+import os
 from typing import Any, Optional
 
 from src.models.scoring import SessionType
@@ -23,6 +24,7 @@ def ingest_and_score(
     include_windows: bool = False,
     practice_date: Optional[str] = None,
     allow_simulated_windows: bool = True,
+    use_providers: bool = False,
 ) -> dict[str, Any]:
     """Read grounds and snapshots, score all session types, and persist recommendations."""
     repo = repository or DynamoDBRepository()
@@ -47,6 +49,32 @@ def ingest_and_score(
             "message": "No grounds found",
         }
 
+    # Optional real-provider ingestion (Open-Meteo/CAMS forecasts, CPCB OGD
+    # observations). Disabled by default so scheduled runs without provider
+    # configuration keep their existing behaviour; failures are isolated and
+    # reported, never fatal to scoring.
+    forecast_inputs: dict[tuple[str, str], Any] = {}
+    ingestion_summary: Optional[dict[str, Any]] = None
+    if use_providers:
+        from src.services.ingestion import run_provider_ingestion
+        from src.services.registry import PILOT_STATIONS
+
+        ingestion = run_provider_ingestion(
+            repository=repo,
+            grounds=grounds,
+            reference_time=ref_time,
+            practice_dates=[practice_date] if practice_date else None,
+            registry_stations=PILOT_STATIONS,
+        )
+        forecast_inputs = ingestion.forecast_inputs
+        ingestion_summary = {
+            "observations_fetched": ingestion.observations_fetched,
+            "observations_written": ingestion.observations_written,
+            "observations_skipped": ingestion.observations_skipped,
+            "forecasts_written": ingestion.forecasts_written,
+            "errors": ingestion.errors,
+        }
+
     recommendations_written = 0
     for ground in grounds:
         snapshots = repo.get_snapshots_for_ground(ground.ground_id)
@@ -60,13 +88,16 @@ def ingest_and_score(
             repo.save_recommendation(result)
             recommendations_written += 1
 
-            if include_windows:
+            if include_windows or forecast_inputs:
                 for window in DEFAULT_PRACTICE_WINDOWS.values():
                     window_result = score_ground_window(
                         ground=ground,
                         session_type=session_type,
                         window=window,
                         practice_date=practice_date,
+                        forecast_input=forecast_inputs.get(
+                            (ground.ground_id, window.window_id)
+                        ),
                         allow_simulated=allow_simulated_windows,
                         engine=scoring_engine,
                         reference_time=ref_time,
@@ -74,11 +105,14 @@ def ingest_and_score(
                     repo.save_recommendation(window_result)
                     recommendations_written += 1
 
-    return {
+    response: dict[str, Any] = {
         "processed_grounds": len(grounds),
         "recommendations_written": recommendations_written,
         "generated_at": ref_time.isoformat().replace("+00:00", "Z"),
     }
+    if ingestion_summary is not None:
+        response["provider_ingestion"] = ingestion_summary
+    return response
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
@@ -91,12 +125,26 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     practice_date = (
         event.get("practice_date") if isinstance(event, dict) else None
     )
+    use_providers_raw = (
+        event.get("use_providers") if isinstance(event, dict) else None
+    )
+    if use_providers_raw is None:
+        # Scheduled EventBridge invocations carry no body — provider
+        # ingestion is controlled by PROVIDER_INGESTION_ENABLED. Default is
+        # OFF so a missing configuration never silently enables external
+        # calls; the deployed template sets it explicitly.
+        use_providers = os.environ.get(
+            "PROVIDER_INGESTION_ENABLED", ""
+        ).strip().lower() in ("1", "true", "yes")
+    else:
+        use_providers = bool(use_providers_raw)
 
     try:
         summary = ingest_and_score(
             reference_time=ref_time,
             include_windows=include_windows,
             practice_date=practice_date,
+            use_providers=use_providers,
         )
         return {
             "statusCode": 200,
